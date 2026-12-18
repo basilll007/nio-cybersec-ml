@@ -6,6 +6,7 @@ import torch
 import torch.nn as nn
 
 
+# === [SEGMENT 1: MODEL ARCHITECTURE] 3-layer MLP (52 -> 64 -> 32 -> k) used in A1, B1, B3 ===
 class MLP(nn.Module):
     def __init__(self, in_dim: int, out_dim: int, hidden: tuple = (64, 32)):
         super().__init__()
@@ -20,6 +21,7 @@ class MLP(nn.Module):
         return self.net(x)
 
 
+# === [SEGMENT 1B: DETERMINISTIC INIT] Fixed seed guarantees identical theta_0 for reference & NIO twin ===
 def make_mlp(in_dim: int, out_dim: int, seed: int, device=None) -> MLP:
     """Deterministic initialisation: the same seed always gives the same theta_0."""
     state = torch.random.get_rng_state()

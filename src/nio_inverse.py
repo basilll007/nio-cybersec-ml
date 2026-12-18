@@ -28,6 +28,7 @@ def one_hot(y: torch.Tensor, k: int) -> torch.Tensor:
     return F.one_hot(y.long(), k).float()
 
 
+# === [SEGMENT 3A: B1 INNER LOOP] Unrolled T-step SGD from theta_0 (create_graph=True differentiates w.r.t. primer X, Y) ===
 def sgd_unroll(model: nn.Module, theta0: dict, X: torch.Tensor, Y: torch.Tensor, T: int, lr: float,
                create_graph: bool = False, weight_decay: float = 0.0, return_traj: bool = False):
     """T full-batch SGD steps from theta0 on (X, soft labels Y).  With create_graph=True the result is
@@ -46,6 +47,7 @@ def sgd_unroll(model: nn.Module, theta0: dict, X: torch.Tensor, Y: torch.Tensor,
     return (params, traj) if return_traj else params
 
 
+# === [SEGMENT 4: B3 DEFENDED REFERENCE TRAINING] Plain SGD, Weight Decay, or DP-SGD (per-example clip + Gaussian noise) ===
 def train_reference(model: nn.Module, theta0: dict, X: torch.Tensor, y: torch.Tensor, k: int, T: int, lr: float,
                     weight_decay: float = 0.0, dp_sigma: float | None = None, clip_norm: float = 1.0,
                     lot_size: int = 256, seed: int = 0):
@@ -68,6 +70,7 @@ def train_reference(model: nn.Module, theta0: dict, X: torch.Tensor, y: torch.Te
         out = functional_call(model, p, (x.unsqueeze(0),))
         return soft_ce(out, yy.unsqueeze(0))
 
+    # --- [B3 DP-SGD LOOP] Sample lot -> per-example grad (vmap) -> clip L2 norm -> add N(0, (sigma*C)^2) noise -> update ---
     per_ex_grad = vmap(grad(loss_one), in_dims=(None, 0, 0))
     n = X.shape[0]
     for _ in range(T):
@@ -88,6 +91,7 @@ def train_reference(model: nn.Module, theta0: dict, X: torch.Tensor, y: torch.Te
     return params
 
 
+# === [SEGMENT 3B: B1 WEIGHT-MATCHING LOSS] Per-layer normalized MSE between twin weights and released theta_ref ===
 def weight_match_loss(params: dict, ref: dict, theta0: dict, normalize: bool = True) -> torch.Tensor:
     total = 0.0
     for n in ref:
@@ -102,6 +106,7 @@ def balanced_labels(P: int, k: int) -> torch.Tensor:
     return torch.arange(P) % k
 
 
+# === [SEGMENT 3C: B1 LEARNABLE DATA PRIMER] P synthetic feature rows (+ optional soft labels) optimized by NIO ===
 class Primer(nn.Module):
     """P learnable rows in (standardised) feature space + fixed balanced labels or learnable soft labels."""
 
@@ -121,6 +126,7 @@ class Primer(nn.Module):
         return one_hot(self.y_hard, self.k)
 
 
+# === [SEGMENT 3D: B1 OUTER LOOP] Adam optimizes ONLY the primer so T unrolled SGD steps match theta_ref ===
 def run_nio(model: nn.Module, theta0: dict, theta_ref: dict, d: int, k: int, P: int, T: int, lr_inner: float,
             iters: int = 300, nio_lr: float = 0.05, seed: int = 0, learn_labels: bool = False,
             device=None, log_every: int = 1) -> dict:

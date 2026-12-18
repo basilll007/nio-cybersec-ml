@@ -1,0 +1,12 @@
+# Intel (x86_64) macOS only. PyTorch publishes no wheels for this platform after 2.2.2, and 2.2.2 was built
+# against NumPy 1.x, so NumPy (and the pandas/scipy/pyarrow releases that need NumPy 2) are pinned down.
+# Everything else matches the root requirements.txt. Windows/Linux/Apple Silicon: use the root file.
+torch==2.2.2
+numpy==1.26.4
+pandas==3.0.6
+scikit-learn==1.9.1
+scipy==1.17.1
+matplotlib==3.11.2
+datasets==5.2.0
+huggingface-hub==2.4.0
+pyarrow==25.0.1

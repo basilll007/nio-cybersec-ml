@@ -10,6 +10,7 @@ import torch
 DT, STEPS, S0, I0 = 0.1, 500, 0.99, 0.01
 
 
+# === [SEGMENT 5A: C1 DIFFERENTIABLE SIR SIMULATOR] 500-step Euler rollout; backprop flows from peak I(t) to (beta, gamma) ===
 def simulate(beta, gamma, S0: float = S0, I0: float = I0, dt: float = DT, steps: int = STEPS):
     beta = torch.as_tensor(beta, dtype=torch.float32)
     gamma = torch.as_tensor(gamma, dtype=torch.float32)

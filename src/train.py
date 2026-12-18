@@ -30,6 +30,7 @@ class TorchMLPClassifier:
         self.model = None
         self.history = []
 
+# === [SEGMENT 2A: A1 DETECTOR TRAINING] PyTorch MLP supervised training (Adam + early stopping) ===
     def fit(self, X, y, X_val=None, y_val=None):
         set_seed(self.seed)
         d = X.shape[1]
@@ -43,6 +44,7 @@ class TorchMLPClassifier:
         g = torch.Generator(device="cpu").manual_seed(self.seed)
         best, best_state, bad = np.inf, None, 0
         n = Xt.shape[0]
+        # --- [A1 EPOCH LOOP] Mini-batch SGD with Adam & Cross-Entropy loss ---
         for ep in range(self.cfg["epochs"]):
             self.model.train()
             perm = torch.randperm(n, generator=g).to(self.device)
@@ -50,6 +52,7 @@ class TorchMLPClassifier:
                 b = perm[i:i + self.cfg["batch_size"]]
                 loss = F.cross_entropy(self.model(Xt[b]), yt[b])
                 opt.zero_grad(); loss.backward(); opt.step()
+            # --- [A1 VALIDATION & EARLY STOPPING] Keep best checkpoint; stop if no improvement for `patience` epochs ---
             if X_val is not None:
                 self.model.eval()
                 with torch.no_grad():
@@ -79,6 +82,7 @@ class TorchMLPClassifier:
         return self.predict_proba(X).argmax(1)
 
 
+# === [SEGMENT 2B: A1 MODEL FACTORY & FIT WRAPPER] Builds and trains LR, RF, or MLP ===
 def make_model(name: str, n_classes: int, seed: int):
     if name == "LR":
         return LogisticRegression(C=LR_CFG["C"], max_iter=LR_CFG["max_iter"], solver=LR_CFG["solver"], random_state=seed)

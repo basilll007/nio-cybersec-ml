@@ -1,0 +1,5 @@
+# Demo-only extras (Streamlit app). Resolved together with the project pins so torch/numpy/pyarrow never move:
+#   uv pip install --python .venv -r <project requirements file> -r demo/requirements-demo.txt
+# (the launchers do this; demo/requirements-intel-mac.txt on Intel macOS, requirements.txt elsewhere)
+streamlit==1.68.0
+plotly==7.2.0

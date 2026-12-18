@@ -64,6 +64,7 @@ def rates(x1, x2, tpr, c, q=1.0):
     return beta, gamma
 
 
+# === [SEGMENT 5B: C1 POLICY OBJECTIVE] Peak infection + deployment cost + false-quarantine penalty ===
 def objective(x, bank: ScoreBank, idx, lam, mu, c, q=1.0, return_parts=False):
     """x: (B,3) policies; idx: (B,) config index; lam, mu, q: scalars or (B,) tensors."""
     x1, x2, tau = x[:, 0], x[:, 1], x[:, 2]
@@ -80,6 +81,7 @@ def objective(x, bank: ScoreBank, idx, lam, mu, c, q=1.0, return_parts=False):
     return loss
 
 
+# === [SEGMENT 5C: C1 FIXED-POLICY NIO] Adam optimizes policy inputs z -> x=(firewall, response, tau) through SIR ===
 def optimize_fixed(bank, idx, lam, mu, c=DEFAULTS, q=1.0, iters=None, lr=None, record=True):
     """Adam on z (sigmoid-constrained) for a batch of independent problems (Adam is element-wise, so this is
     exactly equivalent to running each problem separately)."""
@@ -128,6 +130,7 @@ def grid_optimum(g, peak_c, fpr_c, lam, mu):
     return {"x": [float(g[i[0]]), float(g[i[1]]), float(g[i[2]])], "loss": float(loss[i]), "peak": float(peak_c[i])}
 
 
+# === [SEGMENT 5D: C1 TIME-VARYING POLICY NIO] Piecewise-constant (x1, x2) over 10 windows + smoothness penalty ===
 def optimize_time_varying(bank, idx, lam, mu, c=DEFAULTS, iters=None, lr=None, z_init=None):
     """x1(t), x2(t) piecewise-constant over W windows, tau fixed.  Cost terms are averaged over windows
     (so a constant schedule has exactly the fixed-policy cost) + smoothness penalty rho * sum (x_{k+1}-x_k)^2."""
